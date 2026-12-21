@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>松间 · 专注计时器</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#183f34;background:radial-gradient(ellipse at top,#fffdf1,transparent 70%),#dce9d9;font-family:system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}
+main{text-align:center;padding:32px 12px}
+h1{margin:0 0 32px;font-size:22px;letter-spacing:4px}
+nav{display:inline-flex;padding:4px;background:#183f3410;border-radius:30px}
+button{border:0;border-radius:32px;padding:11px 20px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+button:hover{filter:brightness(.92)}
+[aria-pressed=true]{background:white;box-shadow:0 2px 6px #183f3414}
+section{width:min(80vw,330px);aspect-ratio:1;margin:32px auto;padding:9px;border-radius:50%;background:conic-gradient(#32745c var(--left,100%),#c8d9ca 0);box-shadow:0 18px 42px #25473519}
+.face{height:100%;border-radius:50%;background:#fffef6;display:grid;align-content:center;justify-items:center;gap:12px}
+time{font:500 min(16vw,72px)/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.05em}
+small{letter-spacing:3px;color:#557467}
+#toggle{background:#183f34;color:white;min-width:160px}
+footer{margin-top:42px;font-size:13px;color:#557467}
+img{display:block;width:136px;margin:12px auto 0}
+</style>
+<main>
+<h1>松间 · 专注计时</h1>
+<nav aria-label="计时模式">
+<button aria-pressed="true" data-min="25">专注 25 分</button>
+<button aria-pressed="false" data-min="5">休息 5 分</button>
+</nav>
+<section><div class="face">
+<svg width="44" height="40" viewBox="0 0 44 40" fill="#32745c" aria-hidden="true">
+<path d="M13 8 1 31h24z" opacity=".45"/><path d="M27 1 13 31h28zM25 30h4v8h-4z"/>
+</svg>
+<time>25:00</time>
+<small role="status">准备好了吗？</small>
+</div></section>
+<button id="toggle">开始专注</button>
+<button id="reset">重置</button>
+<footer>探索更多 iOS 应用
+<a href="https://apps.apple.com/cn/" target="_blank" rel="noopener"><img src="img/apple.png" alt="打开 App Store"></a>
+</footer>
+</main>
+<script>
+const modes = document.querySelectorAll('nav button')
+const toggle = document.querySelector('#toggle')
+const statusText = document.querySelector('small')
+let mode = modes[0], total, remaining, deadline, timer
+
+function render() {
+  const seconds = Math.ceil(remaining / 1000)
+  const display = [Math.floor(seconds / 60), seconds % 60]
+    .map(n => String(n).padStart(2, '0')).join(':')
+  document.querySelector('time').textContent = display
+  document.title = display + ' · 松间'
+  document.querySelector('section').style.setProperty('--left', remaining / total * 100 + '%')
+}
+
+function reset() {
+  clearInterval(timer)
+  timer = null
+  total = remaining = Number(mode.dataset.min) * 60000
+  toggle.textContent = mode === modes[0] ? '开始专注' : '开始休息'
+  statusText.textContent = '准备好了吗？'
+  render()
+}
+
+function tick() {
+  remaining = Math.max(0, deadline - Date.now())
+  render()
+  if (!remaining) {
+    clearInterval(timer)
+    timer = null
+    statusText.textContent = mode === modes[0] ? '专注完成，休息一下吧' : '休息结束'
+    toggle.textContent = '再来一次'
+  }
+}
+
+toggle.onclick = () => {
+  if (timer) {
+    tick()
+    if (!remaining) return
+    clearInterval(timer)
+    timer = null
+    toggle.textContent = '继续'
+    statusText.textContent = '已暂停'
+  } else {
+    if (!remaining) reset()
+    deadline = Date.now() + remaining
+    timer = setInterval(tick, 200)
+    toggle.textContent = '暂停'
+    statusText.textContent = mode === modes[0] ? '专注中' : '休息中'
+  }
+}
+for (const button of modes) {
+  button.onclick = () => {
+    if (button === mode) return
+    mode.setAttribute('aria-pressed', 'false')
+    mode = button
+    mode.setAttribute('aria-pressed', 'true')
+    reset()
+  }
+}
+document.querySelector('#reset').onclick = reset
+reset()
+</script>
+</html>
